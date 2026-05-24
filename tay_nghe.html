@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Hội Thi Tay Nghề Điện Tử 2026</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            max-width: 850px;
+            width: 100%;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #0f172a, #2563eb);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .progress-bar {
+            background-color: #e2e8f0;
+            border-radius: 20px;
+            height: 8px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background-color: #3b82f6;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .quiz-card {
+            background: var(--card);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        .question {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .option-btn {
+            padding: 14px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            background: white;
+            text-align: left;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            line-height: 1.4;
+        }
+        .option-btn:hover:not([disabled]) {
+            background-color: #f1f5f9;
+            border-color: var(--primary);
+        }
+        .correct {
+            background-color: #dcfce7 !important;
+            border-color: var(--success) !important;
+            color: #14532d;
+            font-weight: bold;
+        }
+        .wrong {
+            background-color: #fee2e2 !important;
+            border-color: var(--danger) !important;
+            color: #7f1d1d;
+        }
+        .explanation {
+            margin-top: 20px;
+            padding: 18px 20px;
+            background-color: #f0fdf4;
+            border-left: 5px solid var(--success);
+            border-radius: 4px;
+            display: none;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+        .btn-next {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .btn-next:hover {
+            background-color: #1d4ed8;
+        }
+        .btn-secondary {
+            background-color: #475569 !important;
+        }
+        .btn-secondary:hover {
+            background-color: #334155 !important;
+        }
+        #result-box {
+            text-align: center;
+            display: none;
+        }
+        .score {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 20px 0;
+        }
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        @media (min-width: 600px) {
+            .button-group {
+                flex-direction: row;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1 style="margin:0; font-size: 1.8rem;">HỘI THI TAY NGHỀ ĐIỆN TỬ 2026</h1>
+        <p style="margin:5px 0 0 0; opacity: 0.9;">Giao diện trắc nghiệm đã sửa lỗi hiển thị ký tự đặc biệt</p>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+    </header>
+
+    <div id="quiz-box" class="quiz-card">
+        <div class="question" id="question-text">Đang tải câu hỏi...</div>
+        <div class="options" id="options-container"></div>
+        <div class="explanation" id="explanation-box"></div>
+        <button class="btn-next" id="next-btn" onclick="nextQuestion()" style="display: none;">Câu tiếp theo ➜</button>
+    </div>
+
+    <div id="result-box" class="quiz-card">
+        <h2>Kết Quả Lượt Chơi</h2>
+        <div class="score" id="score-text">0/0</div>
+        <p id="feedback-text" style="font-size: 1.2rem; font-weight: 500; margin-bottom: 25px;"></p>
+        
+        <div class="button-group">
+            <button class="btn-next" onclick="restartQuiz(true)">Chơi Lượt Mới (Đổi 10 Câu Khác) 🔄</button>
+            <button class="btn-next btn-secondary" onclick="restartQuiz(false)">Ôn Lại Lượt Này (Giữ Nguyên Câu Cũ) 🔁</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const rawQuizData = [
+        // --- PHẦN I: KIẾN THỨC CHUYÊN MÔN ---
+        { 
+            q: "Điện trở tương đương của hai điện trở mắc song song với R1 = 560Ω, R2 = 220Ω là:", 
+            a: ["780Ω", "157.9Ω", "6.3Ω", "340Ω"], 
+            correct: "157.9Ω",
+            exp: "Áp dụng công thức tính điện trở mắc song song: R_td = (R1 * R2) / (R1 + R2) = (560 * 220) / (560 + 220) = 123200 / 780 ≈ 157.9Ω."
+        },
+        { 
+            q: "Giá trị điện trở có các vòng màu sau: Cam-trắng-cam-nhũ bạc:", 
+            a: ["390 ± 10% (KΩ)", "39 ± 10% (kΩ)", "39 ± 5% (kΩ)", "3,9 ± 5% (KΩ)"], 
+            correct: "39 ± 10% (kΩ)",
+            exp: "Theo bảng mã màu điện trở: Cam (3), Trắng (9), Cam (thêm 3 số 0) => 39,000 Ω = 39 kΩ. Nhũ bạc có sai số ± 10%."
+        },
+        { 
+            q: "Giá trị điện trở có các vòng màu sau: Xanh lá-xanh dương-đen-nhũ vàng:", 
+            a: ["56 ± 10% (Ω)", "560 ± 10% (kΩ)", "56 ± 5% (Ω)", "560 ± 5% (Ω)"], 
+            correct: "56 ± 5% (Ω)",
+            exp: "Xanh lá (5), Xanh dương (6), Đen (hệ số nhân 10^0 = 1) => 56 Ω. Nhũ vàng có sai số ± 5%."
+        },
+        { 
+            q: "Điện trở có giá trị: 1 ± 5% (Ω) có các vòng màu là:", 
+            a: ["Nâu – Đen – Nhủ vàng – Nhủ Bạc", "Nâu – Đen – Nhủ bạc – Nhủ Vàng", "Nâu – Đen – Nhủ vàng – Nhủ Vàng", "Nâu – Đen – Đen – Nhủ Vàng"], 
+            correct: "Nâu – Đen – Nhủ vàng – Nhủ Vàng",
+            exp: "Nâu (1), Đen (0) ghép lại thành 10. Nhũ vàng ở vòng 3 tương đương nhân 0.1 => 10 * 0.1 = 1 Ω. Vòng màu cuối Nhũ vàng là sai số ± 5%."
+        },
+        { 
+            q: "Điện trở có giá trị: 270 ± 5% (kΩ) có các vòng màu là:", 
+            a: ["Đỏ - Tím - Vàng - Nhủ Bạc", "Đỏ - Tím - Cam - Nhủ Vàng", "Đỏ - Tím - Cam - Nhủ Bạc", "Đỏ - Tím - Vàng - Nhủ Vàng"], 
+            correct: "Đỏ - Tím - Vàng - Nhủ Vàng",
+            exp: "Đỏ (2), Tím (7), Vàng (nhân 10^4 tức thêm 4 số 0) => 270,000 Ω = 270 kΩ. Vòng cuối Nhũ vàng ứng với sai số ± 5%."
+        },
+        { 
+            q: "Điện trở quang là điện trở:", 
+            a: ["Khi cường độ ánh sáng chiếu vào càng nhỏ thì trị số điện trở càng nhỏ", "Khi cường độ ánh sáng chiếu vào càng lớn thì trị số điện trở càng lớn", "Khi cường độ ánh sáng chiếu vào càng lớn thì trị số điện trở càng nhỏ.", "Tất cả đều đúng"], 
+            correct: "Khi cường độ ánh sáng chiếu vào càng lớn thì trị số điện trở càng nhỏ.",
+            exp: "Quang trở (LDR) hoạt động theo nguyên lý: Khi ánh sáng mạnh chiếu vào, các electron tự do được giải phóng nhiều hơn khiến độ dẫn điện tăng lên, tức là trị số điện trở giảm đi."
+        },
+        { 
+            q: "Có tụ điện ghi kí hiệu .01 K 100V trên thân, giá trị điện dung của tụ là:", 
+            a: ["0.01pF ± 10%", "1µF ± 5%", "0.1µF ± 5%", "0.01µF ± 10%"], 
+            correct: "0.01µF ± 10%",
+            exp: "Ký hiệu '.01' mặc định đơn vị là microFarad (µF) => 0.01 µF. Chữ K đại diện cho sai số tiêu chuẩn quốc tế ± 10%."
+        },
+        { 
+            q: "Diode bán dẫn có UA < UK thì:", 
+            a: ["Diode phân cực ngược", "Diode khuếch đại dòng điện", "Diode phân cực thuận", "Diode khuếch đại điện áp"], 
+            correct: "Diode phân cực ngược",
+            exp: "Khi điện thế Anode nhỏ hơn điện thế Cathode (UA < UK), hàng rào thế năng mở rộng, dòng điện bị chặn lại hoàn toàn. Đây là trạng thái phân cực ngược."
+        },
+        { 
+            q: "Nhóm linh kiện nào là những linh kiện bán dẫn:", 
+            a: ["BJT, Diac, Transformer, FET", "MOSFET, IGBT, Triac, Diode", "Thyristor, Transformer, Diode, BJT", "Diode, SCR, Điện trở, IGBT"], 
+            correct: "MOSFET, IGBT, Triac, Diode",
+            exp: "Các linh kiện cấu tạo hoàn toàn từ bán dẫn P-N gồm MOSFET, IGBT, Triac, Diode. Các phương án còn lại sai vì chứa biến áp (Transformer) hoặc điện trở."
+        },
+        { 
+            q: "Nhóm linh kiện nào là những linh kiện thụ động:", 
+            a: ["Điện trở, Diode, Tụ điện", "Tụ điện, Điện trở, Transistor", "Cuộn dây, Transistor, Diode", "Tụ điện, Cuộn dây, Điện trở"], 
+            correct: "Tụ điện, Cuộn dây, Điện trở",
+            exp: "Linh kiện thụ động không cần nguồn điện nuôi và không tự khuếch đại năng lượng, bao gồm: Điện trở, Tụ điện, Cuộn cảm (cuộn dây)."
+        },
+        { 
+            q: "Để xác định các chân của một diode còn tốt bằng VOM ở thang Rx1/Rx10, trường hợp kim lên (lệch góc lớn) thì xác định thế nào?", 
+            a: ["Que đỏ nối Anode, que đen nối Catode", "Que đen nối Anode, que đỏ nối Catode", "Que đen nối Catode, que đỏ nối Anode", "Không xác định định được"], 
+            correct: "Que đen nối Anode, que đỏ nối Catode",
+            exp: "Ở đồng hồ kim VOM, cực dương (+) của pin nội bộ nối với que Đen, cực âm (-) nối với que Đỏ. Khi kim lên tức Diode dẫn thuận, nghĩa là dòng điện đi từ que đen vào Anode sang Cathode về que đỏ."
+        },
+        { 
+            q: "Mạch chỉnh lưu hai nửa chu kỳ là:", 
+            a: ["Mạch điện thu được tín hiệu điện một chiều ở ngõ ra 2 bán kỳ", "Mạch điện thu được tín hiệu điện một chiều ở ngõ ra 1 bán kỳ", "Mạch điện khuếch đại tín hiệu điện ở ngõ ra 1 bán kỳ", "Mạch điện khuếch đại tín hiệu điện ở ngõ ra 2 bán kỳ"], 
+            correct: "Mạch điện thu được tín hiệu điện một chiều ở ngõ ra 2 bán kỳ",
+            exp: "Mạch chỉnh lưu hai nửa chu kỳ biến đổi cả bán kỳ âm và bán kỳ dương của dòng xoay chiều đầu vào thành dòng một chiều ở đầu ra."
+        },
+        { 
+            q: "Một transistor có dòng điện cực gốc IB = 60µA, dòng điện cực thu IC = 7,2mA. Hệ số khuếch đại dòng điện β là:", 
+            a: ["432", "0,12", "120", "8,33"], 
+            correct: "120",
+            exp: "Đổi đơn vị: IC = 7.2 mA = 7200 µA. Áp dụng công thức hệ số khuếch đại: β = IC / IB = 7200 / 60 = 120."
+        },
+        { 
+            q: "Khi transistor lưỡng cực loại pnp hoạt động ở chế độ khuếch đại thì:", 
+            a: ["UB > UE và UB > UC", "UB > UE và UB < UC", "UB < UE và UB > UC", "UB < UE và UB < UC"], 
+            correct: "UB < UE và UB > UC",
+            exp: "Đối với Transistor PNP, để dẫn dòng khuếch đại thì tiếp giáp B-E phải phân cực thuận (VE > VB hay UB < UE) và tiếp giáp B-C phải phân cực ngược (UB > UC)."
+        },
+        { 
+            q: "Một transistor trong mạch điện được phân cực với các điện áp tĩnh là UBE = 0V, UCE = UCC. Hỏi transistor hoạt động ở chế độ nào?", 
+            a: ["Khuếch đại", "Bảo hòa", "Ngưng dẫn", "Không phải các chế độ trên"], 
+            correct: "Ngưng dẫn",
+            exp: "Khi UBE = 0V (nhỏ hơn mức kích thông ~0.6V), transistor không mở, không có dòng IC chảy qua, UCE giữ nguyên giá trị điện áp nguồn cực đại UCC. Đây gọi là trạng thái Ngưng dẫn."
+        },
+        { 
+            q: "Quan hệ giữa dòng điện cực góp và dòng điện cực gốc trong transistor lưỡng cực thể hiện qua công thức:", 
+            a: ["IC = (1+ β)IB", "IC = βIB", "IC = αIB", "IC = (1+α)IB"], 
+            correct: "IC = βIB",
+            exp: "Công thức cơ bản của transistor ở vùng tuyến tính: Dòng cực thu IC tỷ lệ thuận với dòng kích cực nền IB thông qua hệ số khuếch đại β (IC = β * IB)."
+        },
+        { 
+            q: "SCR (Thyristor) là linh kiện có:", 
+            a: ["2 lớp bán dẫn – 3 điện cực", "3 lớp bán dẫn – 2 điện cực", "4 lớp bán dẫn – 3 điện cực", "5 lớp bán dẫn – 3 điện cực"], 
+            correct: "4 lớp bán dẫn – 3 điện cực",
+            exp: "SCR cấu tạo gồm 4 lớp bán dẫn P-N-P-N xếp chồng liên tiếp, tạo ra 3 chân điện cực đưa ra ngoài: Anode (A), Cathode (K) và chân điều khiển Gate (G)."
+        },
+        { 
+            q: "SCR có đặc tính nào sau đây?", 
+            a: ["Có thể kích dẫn nhờ cực cổng G nhưng không thể kích tắt bằng cực cổng G", "Có thể kích dẫn và kích tắt bằng cực cổng G", "Cho dòng điện xoay chiều chạy qua", "Có thể kích tắt nhờ cực cổng G nhưng không thể kích dẫn bằng cực cổng G"], 
+            correct: "Có thể kích dẫn nhờ cực cổng G nhưng không thể kích tắt bằng cực cổng G",
+            exp: "SCR chỉ cần một xung dòng điện nhỏ vào chân G để kích thông dòng A-K. Khi đã dẫn điện, chân G hoàn toàn mất tác dụng điều khiển, muốn tắt phải hạ dòng tải xuống dưới mức duy trì."
+        },
+        { 
+            q: "Mạch khuếch đại hai Transistor mắc nối tiếp cực thu của T1 vào cực nền T2 gọi là gì?", 
+            a: ["Mạch công suất hạng A", "Mạch khuếch đại EC", "Mạch khuếch đại Darlington", "Mạch khuếch đại đẩy kéo"], 
+            correct: "Mạch khuếch đại Darlington",
+            exp: "Cấu trúc ghép nối tầng trực tiếp này tạo thành cặp transistor Darlington, giúp nhân hệ số khuếch đại dòng tổng lên cực kỳ cao (β = β1 * β2)."
+        },
+        { 
+            q: "Thứ tự ký hiệu linh kiện điện tử cơ bản của nhóm linh kiện công suất phổ thông là:", 
+            a: ["SCR, TRIAC, Diode, DIAC", "Diode, DIAC, TRIAC, SCR", "Diode, TRIAC, DIAC, SCR", "SCR, DIAC, TRIAC, Diode"], 
+            correct: "SCR, TRIAC, Diode, DIAC",
+            exp: "Đối chiếu theo hình ảnh giáo trình chuẩn: Thứ nhất là SCR (có cổng G, dẫn 1 chiều), thứ 2 là TRIAC (đối xứng dẫn 2 chiều có chân G), thứ 3 là Diode và cuối cùng là DIAC."
+        },
+        { 
+            q: "Thứ tự ký hiệu các linh kiện bán dẫn có 3 cực điều khiển là:", 
+            a: ["TRIAC, FET, BJT, IGBT", "IGBT, TRIAC, BJT, FET", "BJT, TRIAC, IGBT, FET", "IGBT, FET, BJT, TRIAC"], 
+            correct: "BJT, TRIAC, IGBT, FET",
+            exp: "Nhận diện qua ký hiệu sơ đồ nguyên lý: Vị trí đầu là BJT (mũi tên ở chân E), tiếp theo là TRIAC, thứ ba là IGBT (cổng cách ly điều khiển bằng áp) và thứ tư là FET."
+        },
+        { 
+            q: "Mạch khuếch đại công suất OCL có đặc điểm:", 
+            a: ["Dùng tụ liên lạc ở ngõ ra", "Không cần tụ liên lạc ở ngõ ra", "Dùng biến áp ở ngõ ra", "Dùng nguồn đơn."], 
+            correct: "Không cần tụ liên lạc ở ngõ ra",
+            exp: "OCL viết tắt của Output Capacitor-Less (Không dùng tụ đầu ra). Mạch sử dụng nguồn đối xứng, giúp kết nối thẳng tầng công suất ra loa mà không cần tụ chặn dòng DC."
+        },
+        { 
+            q: "IC ổn áp dòng họ 78XX có dòng điện ra danh định tối đa là bao nhiêu?", 
+            a: ["1A", "3A", "5A", "100mA"], 
+            correct: "1A",
+            exp: "Các IC dòng ổn áp tuyến tính thông dụng họ 78xx (vỏ TO-220) cung cấp dòng điện ngõ ra tải liên tục định mức tối đa là 1 Ampe."
+        },
+        { 
+            q: "Mạch ổn áp tuyến tính có Vin=22V, Vz=8.2V, Ube=0.7V. Tính điện áp ngõ ra Vout:", 
+            a: ["Vout = 7.5V", "Vout = 8.9V", "Vout = 8.2V", "Vout = 15V"], 
+            correct: "Vout = 7.5V",
+            exp: "Điện áp ngõ ra lấy tại chân E của Transistor mắc theo kiểu sụt áp qua mối nối B-E: Vout = Vz - Ube = 8.2V - 0.7V = 7.5V."
+        },
+        { 
+            q: "Mạch khuếch đại ghép Darlington KHÔNG có đặc điểm nào dưới đây?", 
+            a: ["Hệ số khuếch đại bằng tích hai hệ số khuếch đại thành phần", "Hệ số khuếch đại bằng tổng hai hệ số khuếch đại thành phần", "Gồm 2 transistor ghép trực tiếp", "Có tổng trở kháng vào lớn"], 
+            correct: "Hệ số khuếch đại bằng tổng hai hệ số khuếch đại thành phần",
+            exp: "Hệ số khuếch đại dòng của mạch Darlington tính bằng phép tính TÍCH (β1 * β2), khẳng định nói bằng phép TỔNG là sai tính chất."
+        },
+        { 
+            q: "Mạch điện cắt xén dùng Diode Zener ổn áp song song ngược chiều ở ngõ ra, khi Vi = -24V (Vz=12V) thì V0 bằng:", 
+            a: ["V0 = -24V", "V0 = -12V", "V0 = 12V", "V0 = 0V"], 
+            correct: "V0 = -12V",
+            exp: "Ở bán kỳ âm có giá trị lớn (-24V), diode Zener bị đánh thủng ngược ổn áp theo thiết kế, ghim chặt điện áp ngõ ra ở mức giá trị thế Zener: V0 = -Vz = -12V."
+        },
+        { 
+            q: "Trong mạch khuếch đại vi sai đối xứng đa tầng, tác dụng của các điện trở RC1 và RE1 là gì?", 
+            a: ["Tạo cầu phân áp cấp nguồn cho cực B Transistor T2", "Tạo phân cực điểm làm việc Q Transistor T2", "Tạo phân cực điểm làm việc Q Transistor T1", "Tạo cầu phân áp cấp nguồn cho cực B Transistor T1"], 
+            correct: "Tạo phân cực điểm làm việc Q Transistor T1",
+            exp: "Các điện trở định thiên tải cực thu (RC1) và cực phát (RE1) của nhánh đầu tiên có nhiệm vụ thiết lập dòng/áp tĩnh làm việc tối ưu (điểm làm việc tĩnh Q) cho Transistor T1."
+        },
+        { 
+            q: "Mạch khuếch đại đảo dùng Op-Amp có Uv = 5V, R1 = 10kΩ, Rf = 100kΩ. Xác định điện áp ngõ ra Ur:", 
+            a: ["Ur = 50V", "Ur = -50V", "Ur = 10V", "Ur = -10V"], 
+            correct: "Ur = -50V",
+            exp: "Công thức khuếch đại đảo của khuếch đại thuật toán Op-Amp: Ur = - (Rf / R1) * Uv = - (100k / 10k) * 5V = -10 * 5V = -50V."
+        },
+        { 
+            q: "Cảm biến tiệm cận kiểu điện cảm (Inductive) dùng để làm gì?", 
+            a: ["Phát hiện vật thể kim loại", "Phát hiện vật thể phi kim loại", "Phát hiện mức nước", "Phát hiện vật thể vừa là kim loại vừa phi kim loại"], 
+            correct: "Phát hiện vật thể kim loại",
+            exp: "Cảm biến điện cảm phát ra từ trường tần số cao. Khi vật thể kim loại đi vào, dòng điện Foucault sinh ra làm suy giảm biên độ dao động, giúp cảm biến nhận biết có kim loại."
+        },
+        { 
+            q: "Nguyên tắc hoạt động của cảm biến tiệm cận điện dung là:", 
+            a: ["Dựa trên sự thay đổi điện dung", "Dựa trên sự thay đổi điện dung khi vật thể xuất hiện trong vùng điện từ trường", "Dựa trên sự thay đổi điện dung khi vật thể xuất hiện trong vùng điện trường", "Dựa trên sự thay đổi điện dung khi vật thể xuất hiện trong vùng từ trường"], 
+            correct: "Dựa trên sự thay đổi điện dung khi vật thể xuất hiện trong vùng điện trường",
+            exp: "Cảm biến điện dung tạo ra một vùng điện trường ở đầu dò. Khi vật thể xuất hiện, nó đóng vai trò như chất điện môi làm thay đổi giá trị điện dung của hệ thống."
+        },
+        { 
+            q: "Điện áp hoạt động nguồn DC phổ biến của các cảm biến nói chung hiện nay là:", 
+            a: ["110 ÷ 220VAC", "5 ÷ 24VAC", "5 ÷ 12VDC", "5 ÷ 24VDC"], 
+            correct: "5 ÷ 24VDC",
+            exp: "Trong mạch điều khiển công nghiệp (PLC, vi xử lý), dải nguồn nuôi một chiều phổ biến nhất cấp cho cảm biến hoạt động ổn định là từ 5VDC đến 24VDC."
+        },
+        { 
+            q: "Cảm biến nhiệt được chế tạo dựa trên nguyên lý nào sau đây?", 
+            a: ["Hiệu ứng áp điện", "Hiệu ứng nhiệt điện", "Hiệu ứng cảm ứng", "Hiệu ứng hỏa điện"], 
+            correct: "Hiệu ứng nhiệt điện",
+            exp: "Cảm biến nhiệt loại cặp nhiệt điện hoạt động dựa trên hiệu ứng Seebeck (nhiệt điện): Chênh lệch nhiệt độ giữa 2 mối nối kim loại khác nhau sinh ra một suất điện động tỉ lệ thuận."
+        },
+        { 
+            q: "Nhiệt điện trở NTC (Negative Temperature Coefficient) là loại nhiệt điện trở có đặc tính:", 
+            a: ["Giá trị điện trở tăng khi nhiệt độ tăng", "Giá trị điện trở tăng khi nhiệt độ giảm", "Giá trị điện trở giảm khi nhiệt độ tăng", "Giá trị điện trở giảm khi nhiệt độ giảm"], 
+            correct: "Giá trị điện trở giảm khi nhiệt độ tăng",
+            exp: "NTC có hệ số nhiệt điện trở âm. Do đó, khi nhiệt độ của môi trường tăng lên thì giá trị điện trở của linh kiện sẽ tự động giảm đi."
+        },
+        { 
+            q: "Ký hiệu cảm biến nhiệt thông dụng Pt100 nghĩa là gì?", 
+            a: ["Nhiệt độ ở 100°C", "Nhiệt độ ở 0°C", "Giá trị điện trở là 100 Ω ở 0°C", "Giá trị điện trở luôn là 10 Ω"], 
+            correct: "Giá trị điện trở là 100 Ω ở 0°C",
+            exp: "Pt100 làm từ Bạch kim (Platinum). Thông số kỹ thuật quy ước: Tại mốc nhiệt độ 0°C (đá tan), giá trị điện trở đo được giữa các đầu dây là chính xác 100 Ohm."
+        },
+        { 
+            q: "Khoảng cách phát hiện (Sensing Distance) của cảm biến tiệm cận là:", 
+            a: ["Khoảng cách gần nhất từ đầu cảm biến đến vị trí vật chuẩn mà cảm biến phát hiện được", "Khoảng cách gần nhất từ đầu cảm biến đến vị trí vật chuẩn mà cảm biến không thể phát hiện", "Khoảng cách xa nhất từ đầu cảm biến đến vị trí vật chuẩn mà cảm biến có thể phát hiện được", "Khoảng cách xa nhất từ đầu cảm biến đến vị trí vật chuẩn mà cảm biến không thể phát hiện"], 
+            correct: "Khoảng cách xa nhất từ đầu cảm biến đến vị trí vật chuẩn mà cảm biến có thể phát hiện được",
+            exp: "Khoảng cách phát hiện là giới hạn cự ly xa nhất tính từ bề mặt cảm biến đến vật mẫu chuẩn mà mạch điện bên trong vẫn nhận biết chính xác trạng thái vật."
+        },
+        { 
+            q: "Ứng dụng cơ bản và phổ biến nhất của cảm biến lưu lượng là gì?", 
+            a: ["Đo chất lỏng", "Đo chất khí", "Đo chất rắn", "Đo chất lỏng và khí"], 
+            correct: "Đo chất lỏng và khí",
+            exp: "Cảm biến lưu lượng (Flow sensor) được thiết kế chuyên dụng để đo tốc độ dòng chảy, thể tích hoặc khối lượng của các loại lưu chất môi trường (bao gồm chất lỏng và chất khí)."
+        },
+        { 
+            q: "Mạch dao động đa hài trạng thái tự kích, khi Q1 dẫn bảo hòa và Q2 tắt thì điện áp ngõ ra V01 và V02 là:", 
+            a: ["V01 ≈ 0V, V02 ≈ Vcc", "V01 ≈ Vcc, V02 ≈ 0V", "V01 ≈ 0V, V02 ≈ 0V", "V01 ≈ Vcc, V02 ≈ Vcc"], 
+            correct: "V01 ≈ 0V, V02 ≈ Vcc",
+            exp: "Khi Q1 dẫn bão hòa, nó coi như một khóa mạch đóng nối cực thu xuống đất => V01 ≈ 0V. Lúc này Q2 tắt (hở mạch), điện áp cực thu V02 được kéo thẳng lên điện áp nguồn nuôi Vcc."
+        },
+        { 
+            q: "Số nhị phân tương đương với số thập phân 87 là số:", 
+            a: ["1010101", "1010011", "1010111", "1010110"], 
+            correct: "1010111",
+            exp: "Phân tích số: 87 = 64 + 16 + 4 + 2 + 1 = 2^6 + 2^4 + 2^2 + 2^1 + 2^0. Biểu diễn chuỗi bit nhị phân tương ứng là 1010111."
+        },
+        { 
+            q: "Số thập phân tương đương với số nhị phân 1110011 là số:", 
+            a: ["115", "114", "113", "112"], 
+            correct: "113",
+            exp: "Chuyển đổi hệ cơ số: 1*2^6 + 1*2^5 + 1*2^4 + 0*2^3 + 0*2^2 + 1*2^1 + 1*2^0 = 64 + 32 + 16 + 2 + 1 = 113."
+        },
+        { 
+            q: "Thực hiện phép tính trừ số nhị phân sau: 1110 - 0111 =", 
+            a: ["0010", "0100", "0111", "1000"], 
+            correct: "0111",
+            exp: "Đổi sang hệ thập phân tính cho nhanh: 1110 (14) trừ đi 0111 (7) bằng 7. Số 7 đổi ngược lại nhị phân là 0111."
+        },
+        { 
+            q: "Thực hiện phép tính nhân số nhị phân sau: 110 x 011 =", 
+            a: ["11010", "10110", "10010", "11100"], 
+            correct: "10010",
+            exp: "Tính toán qua hệ thập phân: 110 (6) nhân với 011 (3) = 18. Số 18 phân tích bằng 16 + 2 = 2^4 + 2^1 => Mã nhị phân là 10010."
+        },
+        { 
+            q: "Mã BCD (Binary Coded Decimal) số học có bản chất là:", 
+            a: ["Những bảng mã trong đó các trọng số được sắp xếp theo trình tự tăng dần", "Những bảng mã trong đó các trọng số được sắp xếp theo trình tự giảm dần", "Bảng mã mà tổng các trọng số luôn luôn bằng 9 và có tính chất đối xứng", "Bảng mã có các số thập phân biểu diễn trực tiếp bằng tổ hợp 4 bit nhị phân"], 
+            correct: "Bảng mã có các số thập phân biểu diễn trực tiếp bằng tổ hợp 4 bit nhị phân",
+            exp: "Mã BCD sử dụng một nhóm cố định gồm 4 bit nhị phân độc lập để mã hóa riêng biệt cho từng ký số thập phân từ mốc số 0 đến số 9."
+        },
+        { 
+            q: "Cổng logic có hình dạng một cổng OR phối hợp thêm vòng tròn đảo ở ngõ ra là cổng gì?", 
+            a: ["Cổng AND", "Cổng NOR", "Cổng NAND", "Cổng XOR"], 
+            correct: "Cổng NOR",
+            exp: "Theo chuẩn ký hiệu sơ đồ khối logic, cổng có phần thân khuyết cong (OR) kết hợp thêm dấu tròn đảo trạng thái (NOT) đầu ra tạo thành cổng NOR."
+        },
+        { 
+            q: "Bảng trạng thái có ngõ ra Y luôn bằng mức 1 trừ trường hợp cả hai ngõ vào A và B đều bằng 1 xác định cổng nào?", 
+            a: ["Cổng AND", "Cổng OR", "Cổng NAND", "Cổng NOR"], 
+            correct: "Cổng NAND",
+            exp: "Cổng AND chỉ bằng 1 khi tất cả đầu vào bằng 1. Cổng NAND đảo ngược hoàn toàn tính chất của AND, tức luôn bằng 1 và chỉ hạ xuống mức 0 khi cả hai đầu vào đồng thời bằng 1."
+        },
+        { 
+            q: "Sơ đồ mạch gồm một cổng AND có ngõ ra nối tiếp vào ngõ vào của một cổng AND khác có biểu thức ngõ ra Y là:", 
+            a: ["Y = ABC", "Y = A + B + C", "Y = A(B + C)", "Y = (A + B)C"], 
+            correct: "Y = ABC",
+            exp: "Cổng AND đầu tiên thực hiện phép nhân logic hai biến (B*C). Kết quả này nhân nối tiếp với ngõ vào biến A ở cổng AND kế tiếp tạo nên biểu thức tổng: Y = A * B * C."
+        },
+        { 
+            q: "Cho hàm logic Z = A.B + B.C + C.A. Khi các biến A, B, C có mức logic lần lượt là 1, 0, 1 thì giá trị của Z là:", 
+            a: ["Z = 1", "Z = 0", "Z = 2", "Kết quả khác"], 
+            correct: "Z = 1",
+            exp: "Thay các giá trị số logic vào phương trình: Z = (1 * 0) + (0 * 1) + (1 * 1) = 0 + 0 + 1 = 1."
+        },
+        { 
+            q: "Đèn LED hiển thị 7 đoạn loại Anode chung (Common Anode) dùng phối hợp cho mạch giải mã:", 
+            a: ["Có ngõ ra tác động nhỏ", "Có ngõ ra tác động lớn", "Có ngõ ra tác động cao", "Có ngõ ra tác động thấp"], 
+            correct: "Có ngõ ra tác động thấp",
+            exp: "Đèn LED Anode chung nối sẵn cực dương lên nguồn Vcc. Để dòng điện chạy qua phát sáng đoạn led, IC giải mã điều khiển phải xuất mức áp thấp (0V) ở ngõ ra để đóng mạch."
+        },
+
+        // --- PHẦN II: AN TOÀN LAO ĐỘNG VÀ VỆ SINH CÔNG NGHIỆP ---
+        { 
+            q: "An toàn lao động được định nghĩa chuẩn xác nhất là gì?", 
+            a: ["Giải pháp phòng, chống tác động của các yếu tố nguy hiểm nhằm bảo đảm không xảy ra thương tật, tử vong đối với con người trong quá trình lao động", "Giải pháp phòng, chống tác động của yếu tố có hại gây bệnh tật, làm suy giảm sức khỏe cho con người trong quá trình lao động", "Không xảy ra tai nạn lao động và bệnh nghề nghiệp tại phân xưởng", "Không xảy ra bệnh nghề nghiệp lâu dài"], 
+            correct: "Giải pháp phòng, chống tác động của các yếu tố nguy hiểm nhằm bảo đảm không xảy ra thương tật, tử vong đối với con người trong quá trình lao động",
+            exp: "An toàn lao động tập trung ngăn chặn các yếu tố 'nguy hiểm' (gây sự cố cấp tính) để bảo vệ tính mạng con người, tránh thương tật chấn thương trực tiếp khi làm việc."
+        },
+        { 
+            q: "Yếu tố nguy hiểm trong sản xuất công nghiệp được hiểu là:", 
+            a: ["Yếu tố nguy hiểm là yếu tố gây mất an toàn, làm tổn thương hoặc gây tử vong cho con người trong quá trình lao động.", "Yếu tố nguy hiểm là yếu tố có thể gây ra tai nạn lao động và bệnh nghệ nghiệp", "Yếu tố nguy hiểm là yếu tố gây ra cháy, nổ, mất an toàn lao động", "Yếu tố nguy hiểm là yếu tố có hại cho môi trường"], 
+            correct: "Yếu tố nguy hiểm là yếu tố gây mất an toàn, làm tổn thương hoặc gây tử vong cho con người trong quá trình lao động.",
+            exp: "Theo định nghĩa pháp lý an toàn vệ sinh lao động, yếu tố nguy hiểm là tác nhân trực tiếp gây ra tai nạn chấn thương hoặc tử vong ngay lập tức cho người thợ."
+        },
+        { 
+            q: "Mục đích tối cao của việc trang bị đầy đủ phương tiện bảo vệ cá nhân (PPE) là để:", 
+            a: ["Ngăn ngừa tai nạn lao động.", "Ngăn ngừa bệnh nghề nghiệp.", "Ngăn ngừa tai nạn lao động và bệnh nghề nghiệp", "Ngăn ngừa sự cố mất an toàn kỹ thuật"], 
+            correct: "Ngăn ngừa tai nạn lao động và bệnh nghề nghiệp",
+            exp: "Trang thiết bị bảo hộ cá nhân (mũ, kính, găng tay, quần áo...) là lá chắn bảo vệ cuối cùng giúp người lao động phòng ngừa cả tai nạn bất ngờ lẫn bệnh nghề nghiệp tích tụ lâu dài."
+        },
+        { 
+            q: "Biện pháp nào sau đây là SAI khi đề phòng tai nạn trong các cơ cấu máy truyền chuyển động?", 
+            a: ["Sử dụng quần áo bảo hộ gọn gàng, che tóc kín.", "Dùng các bộ phận che chắn kiên cố cho các cơ cấu", "Sử dụng các thiết bị bảo vệ liên động khóa nguồn", "Đứng sát các cơ cấu truyền chuyển động để giám sát trực quan"], 
+            correct: "Đứng sát các cơ cấu truyền chuyển động để giám sát trực quan",
+            exp: "Tuyệt đối không đứng quá sát các bộ phận truyền động đang quay (trục, bánh răng, băng tải) vì rất dễ xảy ra tai nạn bị cuốn trang phục hay bộ phận cơ thể vào máy gây nguy hiểm."
+        },
+        { 
+            q: "Hãy nêu tác dụng cốt lõi của các loại quần áo bảo hộ lao động kỹ thuật:", 
+            a: ["Giúp con người không bị nguy hiểm về tính mạng", "Bảo vệ thân thể người lao động khỏi tác động nhiệt, tia năng lượng, hóa chất, kim loại nóng chảy bắn vào, vật văng bắn.", "Bảo vệ các yếu tố có hại đối với cơ thể người lao động.", "Giúp con người làm việc thoải mái và hiệu quả"], 
+            correct: "Bảo vệ thân thể người lao động khỏi tác động nhiệt, tia năng lượng, hóa chất, kim loại nóng chảy bắn vào, vật văng bắn.",
+            exp: "Quần áo bảo hộ chuyên dụng có độ bền cơ lý cao, chống bắt lửa hoặc chống bám hóa chất nhằm ngăn chặn cơ học các vật văng bắn nguy hại tổn thương trực tiếp lên da thịt."
+        },
+        { 
+            q: "Khi thiết bị đang hoạt động mà phát hiện cần phải sửa chữa hoặc vệ sinh, quy trình xử lý của người thợ là:", 
+            a: ["Tiến hành sửa chữa hoặc vệ sinh khi thiết bị đang hoạt động bình thường", "Dừng thiết bị bằng nút tắt rồi sửa chữa hoặc vệ sinh ngay lặp tức", "Thông báo và cảnh báo dừng thiết bị, đảm bảo ngắt các nguồn năng lượng (điện, động cơ nổ...) rồi sau đó mới tiến hành", "Thông báo và sửa chữa nhanh gọn"], 
+            correct: "Thông báo và cảnh báo dừng thiết bị, đảm bảo ngắt các nguồn năng lượng (điện, động cơ nổ...) rồi sau đó mới tiến hành",
+            exp: "Tuân thủ quy trình cô lập năng lượng (LOTO): Phải thông báo dừng, ngắt hoàn toàn aptomat nguồn cấp, xả áp suất dư (nếu có), treo biển cảnh báo an toàn rồi mới bắt đầu can thiệp kỹ thuật."
+        },
+        { 
+            q: "Trong quá trình làm việc, nếu phát hiện thấy các hiện tượng bất thường có nguy cơ xảy ra mất an toàn, người lao động phải làm gì?", 
+            a: ["Tiếp tục tiến hành công việc và báo cáo sau", "Dừng ngay công việc để tự tiến hành sửa chữa thiết bị", "Báo cáo với người phụ trách trực tiếp xin ý kiến", "Dừng ngay công việc và báo cáo với người phụ trách trực tiếp xin ý kiến giải quyết giải quyết về sự cố mất an toàn để có biện pháp xử lý."], 
+            correct: "Dừng ngay công việc và báo cáo với người phụ trách trực tiếp xin ý kiến giải quyết giải quyết về sự cố mất an toàn để có biện pháp xử lý.",
+            exp: "Khi phát hiện nguy cơ mất an toàn (mùi khét, tiếng động lạ), người thợ phải dừng việc ngay lập tức để tránh sự cố leo thang và báo ngay cho cấp quản lý trực tiếp xử lý."
+        },
+        { 
+            q: "Khi thấy sự cố khẩn cấp có thể gây nguy hiểm cho người hoặc hư hại nặng thiết bị, người công nhân vận hành được phép:", 
+            a: ["Cắt điện ngay và báo cáo cho nhân viên vận hành cấp trên và người phụ trách đơn vị biết đồng thời ghi vào sổ vận hành.", "Cắt điện ngay và ghi vào sổ vận hành.", "Báo cáo ngay với người phụ trách biết để xin cắt điện theo thủ tục", "Cắt điện khi có phiếu thao tác chính thức"], 
+            correct: "Cắt điện ngay và báo cáo cho nhân viên vận hành cấp trên và người phụ trách đơn vị biết đồng thời ghi vào sổ vận hành.",
+            exp: "Trong tình huống khẩn cấp đe dọa tính mạng hoặc thiết bị lớn, người thợ có quyền ngắt điện ngay lập tức (nhấn nút E-stop hoặc dập aptomat tổng) rồi báo cáo tiến trình xử lý sau."
+        },
+        { 
+            q: "Khi làm việc với hệ thống dây chuyền băng tải, nguy cơ tai nạn cơ học lớn nhất khi thợ vi phạm quy trình là:", 
+            a: ["Nguy cơ mắc các bệnh về đường hô hấp", "Nguy cơ các bệnh về mắt do bụi bẩn", "Nguy cơ bị cuốn, kéo, cán kẹp vào hệ thống chuyển động của dây truyền", "Nguy cơ các bệnh về da liễu nguy hiểm"], 
+            correct: "Nguy cơ bị cuốn, kéo, cán kẹp vào hệ thống chuyển động của dây truyền",
+            exp: "Hệ thống băng tải chuyển động bằng rulô quay liên tục, nguy cơ chấn thương nặng nhất là thợ bị kẹp quần áo, tóc hoặc tay chân vào các điểm tịnh tiến của máy."
+        },
+        { 
+            q: "Để tách nạn nhân ra khỏi nguồn điện một cách an toàn khi bị điện giật, hành động nào tuyệt đối KHÔNG được làm?", 
+            a: ["Dùng các vật cách điện khô gạt dây điện ra khỏi người nạn nhân", "Dùng găng tay cách điện chuyên dụng để gỡ người nạn nhân", "Nhanh chóng ngắt aptomat, cầu dao nguồn tổng gần nhất", "Nhanh chóng chạy đến và dùng tay trần kéo trực tiếp nạn nhân ra"], 
+            correct: "Nhanh chóng chạy đến và dùng tay trần kéo trực tiếp nạn nhân ra",
+            exp: "Tuyệt đối không dùng tay trần chạm vào người đang bị điện giật vì cơ thể họ đang mang điện thế, nếu tiếp xúc trực tiếp bạn sẽ bị dòng điện truyền sang gây tai nạn kép nguy hiểm."
+        },
+        { 
+            q: "Theo quy chuẩn kỹ thuật, cấp điện áp được coi là Điện cao áp quy ước là từ bao nhiêu trở lên?", 
+            a: ["Từ 1000 V trở xuống.", "Từ 10.000 V trở lên.", "Từ 1000 V trở lên.", "Từ 380 V trở lên."], 
+            correct: "Từ 1000 V trở lên.",
+            exp: "Quy chuẩn kỹ thuật quốc gia quy định: Cấp điện áp định mức dòng xoay chiều từ 1000V (1kV) trở lên chính thức được phân loại vào nhóm Điện cao áp."
+        },
+        { 
+            q: "Trong mạng điện xoay chiều thực tế, để đảm bảo an toàn tối đa cho cơ thể người trong mọi tình huống, giá trị điện áp tiếp xúc cho phép phải:", 
+            a: ["< 50V", "< 25V", "< 12V", "< 0V"], 
+            correct: "< 50V",
+            exp: "Trong điều kiện môi trường khô ráo thông thường, điện áp tiếp xúc xoay chiều AC giới hạn tối đa cho phép để đảm bảo không nguy hại tính mạng con người là dưới 50V."
+        },
+        { 
+            q: "Phương pháp nối đất bảo vệ an toàn khi lắp đặt và vận hành các động cơ máy sản xuất là:", 
+            a: ["Nối dây trung tính xuống đất bảo vệ", "Nối vỏ máy bằng kim loại với hệ thống tiếp địa", "Nối dây pha trực tiếp xuống đất", "Nối vỏ máy với dây trung tính hệ thống"], 
+            correct: "Nối vỏ máy bằng kim loại với hệ thống tiếp địa",
+            exp: "Nối đất bảo vệ (PE) là dùng dây dẫn liên kết phần vỏ máy bằng kim loại xuống cọc tiếp địa dưới đất. Khi xảy ra sự cố chạm vỏ, dòng điện rò sẽ đi xuống đất thay vì truyền qua người."
+        },
+        { 
+            q: "Khoảng cách an toàn phóng điện bảo vệ người vận hành phụ thuộc trực tiếp vào đại lượng nào?", 
+            a: ["Điện áp mạng điện", "Dòng điện phụ tải", "Cách điện của mạng điện", "Sức khỏe con người"], 
+            correct: "Điện áp mạng điện",
+            exp: "Điện áp của mạng lưới càng lớn thì khả năng đánh thủng ion hóa không khí phóng điện từ xa càng mạnh, vì vậy quy chuẩn cự ly khoảng cách an toàn phụ thuộc vào cấp điện áp."
+        },
+        { 
+            q: "Giá trị điện trở tiêu chuẩn của cơ thể người được quy ước cố định trong các bài toán tính toán kỹ thuật an toàn điện là:", 
+            a: ["100 Ohm", "1000 Ohm", "1500 Ohm", "Phụ thuộc cơ địa từng người"], 
+            correct: "1000 Ohm",
+            exp: "Mặc dù điện trở thực tế thay đổi theo môi trường, trong tính toán kỹ thuật thiết kế thiết bị bảo vệ an toàn điện, giá trị điện trở cơ thể người luôn được quy ước cố định ở mức bất lợi là 1000 Ohm."
+        },
+        { 
+            q: "Nguyên nhân nào sau đây KHÔNG phải là nguyên nhân trực tiếp dẫn đến tai nạn điện ở khu vực điện áp thấp?", 
+            a: ["Chạm trực tiếp vào phần dẫn điện của thiết bị rò điện", "Bị phóng điện bởi điện áp cao", "Tiến hành lắp đặt các thiết bị chiếu sáng thông thường", "Rò rỉ điện cách điện ở các dụng cụ cầm tay"], 
+            correct: "Bị phóng điện bởi điện áp cao",
+            exp: "Sự cố phóng điện qua khoảng không khí chỉ xuất hiện ở lưới điện cao áp nguy hiểm. Ở lưới hạ áp, tai nạn chủ yếu xảy ra do con người chạm trực tiếp vào phần tử mang điện hoặc thiết bị rò rỉ cách điện."
+        },
+        { 
+            q: "Khi một người vô tình chạm tay vào vỏ kim loại của thiết bị đang bị rò điện cách điện, người đó chịu tác động trực tiếp của:", 
+            a: ["Điện áp bước", "Điện áp làm việc", "Điện áp mạng điện", "Điện áp tiếp xúc"], 
+            correct: "Điện áp tiếp xúc",
+            exp: "Điện áp tiếp xúc (Touch Voltage) là hiệu điện thế xuất hiện giữa phần cấu trúc kim loại bị rò điện của thiết bị mà người chạm tay vào so với mặt đất nơi chân người đó đang đứng."
+        },
+        { 
+            q: "Ngưỡng trị số dòng điện xoay chiều an toàn tối đa đi qua cơ thể người không gây nguy hiểm đến tính mạng là:", 
+            a: ["< 10 mA", "< 20 mA", "< 30 mA", "< 40 mA"], 
+            correct: "< 10 mA",
+            exp: "Dòng điện xoay chiều dưới 10mA chạy qua người chỉ gây cảm giác tê rần nhẹ (gọi là ngưỡng dòng buông thả), hệ tuần hoàn và hô hấp chưa bị ảnh hưởng nên được tính là ngưỡng an toàn tối đa."
+        },
+        { 
+            q: "Dòng điện xoay chiều bắt đầu có thể gây nguy hiểm nghiêm trọng đến tính mạng con người từ các ngưỡng trị số nào?", 
+            a: ["Điện áp từ 110V trở lên.", "Điện áp từ 50V và dòng điện từ 10mA trở lên.", "Dòng điện từ 100mA trở lên.", "Điện áp từ 25 V và dòng điện từ 10mA trở lên."], 
+            correct: "Điện áp từ 50V và dòng điện từ 10mA trở lên.",
+            exp: "Khi điện áp trên 50V kết hợp với dòng điện vượt quá 10mA đi qua cơ thể, nó đủ sức đánh thủng điện trở da và gây hiện tượng co cơ mạnh, khiến người giật không thể tự buông xả nguồn điện."
+        },
+        { 
+            q: "Đối với mạng hạ áp dưới 1000V, nguy hiểm do điện tích tàn dư sau khi đã ngắt hoàn toàn cầu dao điện xảy ra phổ biến nhất ở:", 
+            a: ["Hệ thống dây dẫn trần", "Dây dẫn có bọc lớp cách điện", "Hệ thống dây dẫn bằng cáp", "Dây nhôm lõi thép"], 
+            correct: "Hệ thống dây dẫn bằng cáp",
+            exp: "Hệ thống cáp điện hạ áp (đặc biệt là cáp dài) có cấu trúc tạo nên hiệu ứng điện dung ký sinh tương tự như một tụ điện tích năng lượng. Sau khi ngắt cầu dao điện, điện tích tàn dư vẫn lưu lại trong cáp và có thể phóng điện gây giật."
+        },
+        { 
+            q: "Nối đất bảo vệ vỏ thiết bị là giải pháp kỹ thuật an toàn tối ưu vì:", 
+            a: ["Làm giảm nhỏ nhất dòng điện qua người khi chạm vào thiết bị chạm vỏ", "Làm giảm nhỏ nhất dòng điện chạm vỏ thiết bị", "Làm giảm nhỏ nhất dòng điện chạm đất hệ thống", "Làm tăng điện trở cách điện tổng thể"], 
+            correct: "Làm giảm nhỏ nhất dòng điện qua người khi chạm vào thiết bị chạm vỏ",
+            exp: "Hệ thống dây tiếp địa có điện trở cực kỳ bé (≤ 4Ω) mắc song song với cơ thể người (1000Ω). Khi thiết bị rò điện, dòng điện rò phần lớn sẽ đi thẳng xuống đất qua dây tiếp địa, dòng qua người giảm nhỏ tối đa không gây nguy hiểm."
+        },
+        { 
+            q: "Điện trở của cơ thể người ảnh hưởng như thế nào đối với mức độ tác hại khi dòng điện chạy qua?", 
+            a: ["Điện trở người lớn, mức độ tác hại tăng", "Điện trở người nhỏ, mức độ tác hại tăng", "Điện trở người nhỏ, mức độ tác hại giảm", "Không xác định được"], 
+            correct: "Điện trở người nhỏ, mức độ tác hại tăng",
+            exp: "Theo định luật Ohm (I = U/R), khi điện trở cơ thể người càng nhỏ (ví dụ do da ướt, mồ hôi), cường độ dòng điện chạy qua các cơ quan nội tạng sẽ càng lớn, dẫn đến mức độ tổn thương chấn thương càng tăng."
+        },
+        { 
+            q: "With các thiết bị có cấp điện áp hạ áp (< 1000 V), quy định tiêu chuẩn trị số điện trở nối đất an toàn tối đa là:", 
+            a: ["4Ω", "Từ 4 đến 10 Ω", "10 Ω", "12 Ω"], 
+            correct: "4Ω",
+            exp: "Để đảm bảo thoát dòng sự cố nhanh chóng và kích hoạt các khí cụ bảo vệ ngắt mạch, quy chuẩn an toàn điện quy định điện trở nối đất hệ thống tiếp địa bảo vệ hạ áp phải đạt giá trị nhỏ hơn hoặc bằng 4 Ohm."
+        },
+        { 
+            q: "Trong mạng điện hạ áp (< 1000V), để đảm bảo khoảng cách an toàn từ nơi làm việc đến vị trí có điện trần phải đảm bảo tối thiểu là:", 
+            a: ["0,35m", "0,6m", "1m", "1,5m"], 
+            correct: "0,35m",
+            exp: "Quy trình an toàn điện quy định cự ly khoảng cách tối thiểu từ người thợ hoặc dụng cụ cầm tay làm việc đến phần mang điện trần không che chắn thuộc lưới điện đến 1kV là 0.35 mét."
+        },
+        { 
+            q: "Về mức độ nguy hiểm đối với cơ thể, dòng điện một chiều (DC) được quy ước là:", 
+            a: ["Ít nguy hiểm hơn dòng xoay chiều tần số 50-60 Hz", "Nguy hiểm hơn dòng xoay chiều tần số 50-60 Hz", "Có giá trị nguy hiểm tương đương", "Không xác định được"], 
+            correct: "Ít nguy hiểm hơn dòng xoay chiều tần số 50-60 Hz",
+            exp: "Dòng điện xoay chiều tần số công nghiệp 50-60Hz cực kỳ nguy hại vì nó dễ trùng với tần số sinh lý tim người, gây rung thất ngừng tim cấp. Ở cùng mức điện áp thấp, dòng một chiều (DC) được quy ước ít nguy hiểm hơn trong việc làm tim ngừng đập đột ngột."
+        },
+        { 
+            q: "Cấp điện áp hạ áp theo quy ước tiêu chuẩn kỹ thuật điện có giá trị điện áp quy định cụ thể là:", 
+            a: ["Từ 24 V trở xuống", "Từ 50 V trở xuống", "Từ 250 V trở xuống", "Dưới 1000 V"], 
+            correct: "Dưới 1000 V",
+            exp: "Cấp điện hạ áp trong các văn bản quy chuẩn quy định áp dụng cho mọi mạng lưới phân phối điện công nghiệp và dân dụng có giá trị điện áp định mức dây dưới 1000V xoay chiều."
+        },
+        { 
+            q: "Có mấy dấu hiệu trực quan ban đầu chính xác nhất để nhận biết một đám cháy mới phát sinh?", 
+            a: ["Khói, mùi", "Ánh lửa, khói", "Khói, ánh lửa - tiếng nổ - mùi sản phẩm cháy", "Tiếng ồn động cơ"], 
+            correct: "Khói, ánh lửa - tiếng nổ - mùi sản phẩm cháy",
+            exp: "Ba biểu hiện cơ lý đặc trưng nhận biết đám cháy khởi phát đầy đủ nhất gồm: Khói sinh ra do cháy không hoàn toàn, ánh lửa phát quang, tiếng nổ lách tách giãn nở vật liệu và mùi khét đặc trưng từ sản phẩm bị phân hủy nhiệt."
+        },
+        { 
+            q: "Quy trình thao tác chuẩn khi sử dụng bình bột chữa cháy xách tay để dập lửa là:", 
+            a: ["Ném thẳng cả bình vào tâm đám cháy", "Lắc bình, rút chốt, hướng loa phun vào gốc lửa, bóp cò", "Đứng tại chỗ bóp cò phun tự do", "Hướng loa phun trực tiếp vào ngọn lửa rồi bóp cò luôn"], 
+            correct: "Lắc bình, rút chốt, hướng loa phun vào gốc lửa, bóp cò",
+            exp: "Quy trình chuẩn: Tiếp cận đám cháy ở khoảng cách an toàn, lắc bình cho bột tơi xốp, rút chốt an toàn kẹp chì, hướng loa phun thẳng vào GỐC LỬA (nơi sinh khí cháy) và bóp mạnh cò dập tắt oxy."
+        },
+        { 
+            q: "Các loại bình chữa cháy dạng khí (như khí CO2) hoạt động hiệu quả tối ưu nhất ở các khu vực địa hình nào?", 
+            a: ["Ngoài trời không gian rộng", "Nơi có nhiều gió lưu thông", "Các khu vực kín gió hoặc trong nhà", "Trong nhà xưởng sản xuất mở"], 
+            correct: "Các khu vực kín gió hoặc trong nhà",
+            exp: "Bình khí CO2 dập lửa bằng cơ chế làm loãng nồng độ oxy bao quanh vùng cháy. Do đó, bình phát huy hiệu quả tối ưu ở phòng kín, trong nhà hoặc tủ điện. Nếu phun ngoài trời có gió mạnh, khí ga sẽ bị tản đi nhanh chóng, không dập được lửa."
+        },
+        { 
+            q: "Ký hiệu chữ và số 'MT3' in trên thân vỏ bình chữa cháy xách tay biểu thị loại bình gì?", 
+            a: ["Bình chữa cháy loại bột trọng lượng 5kg", "Bình chữa cháy loại khí trọng lượng 5kg", "Bình chữa cháy loại bột trọng lượng 3kg", "Bình chữa cháy loại khí CO2 trọng lượng 3kg"], 
+            correct: "Bình chữa cháy loại khí CO2 trọng lượng 3kg",
+            exp: "Ký hiệu tiêu chuẩn PCCC: Chữ mã 'MT' định danh loại bình chữa cháy dạng khí nén Carbon dioxide (CO2). Con số '3' biểu thị khối lượng khí hóa lỏng được nạp định mức bên trong vỏ bình là 3 kg."
+        }
+    ];
+
+    let currentQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function generateNewQuizData() {
+        let clonedData = JSON.parse(JSON.stringify(rawQuizData));
+        shuffleArray(clonedData);
+        currentQuestions = clonedData.slice(0, 10);
+        
+        currentQuestions.forEach(question => {
+            shuffleArray(question.a);
+        });
+    }
+
+    function setupOldQuizData() {
+        currentQuestions.forEach(question => {
+            shuffleArray(question.a);
+        });
+    }
+
+    const questionText = document.getElementById("question-text");
+    const optionsContainer = document.getElementById("options-container");
+    const explanationBox = document.getElementById("explanation-box");
+    const nextBtn = document.getElementById("next-btn");
+    const quizBox = document.getElementById("quiz-box");
+    const resultBox = document.getElementById("result-box");
+    const scoreText = document.getElementById("score-text");
+    const feedbackText = document.getElementById("feedback-text");
+    const progressFill = document.getElementById("progress-fill");
+
+    function loadQuestion() {
+        resetState();
+        let currentQuestion = currentQuestions[currentQuestionIndex];
+        
+        progressFill.style.width = `${(currentQuestionIndex / currentQuestions.length) * 100}%`;
+        questionText.innerText = `Câu ${currentQuestionIndex + 1}/10: ${currentQuestion.q}`;
+
+        currentQuestion.a.forEach((option) => {
+            const button = document.createElement("button");
+            button.innerText = option;
+            button.classList.add("option-btn");
+            button.addEventListener("click", () => selectOption(option, button));
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    function resetState() {
+        nextBtn.style.display = "none";
+        explanationBox.style.display = "none";
+        optionsContainer.innerHTML = "";
+    }
+
+    function selectOption(selectedText, clickedButton) {
+        let currentQuestion = currentQuestions[currentQuestionIndex];
+        const buttons = optionsContainer.getElementsByClassName("option-btn");
+
+        for (let btn of buttons) {
+            btn.disabled = true;
+        }
+
+        if (selectedText === currentQuestion.correct) {
+            clickedButton.classList.add("correct");
+            score++;
+            explanationBox.innerHTML = `🌟 <strong>Chính xác!</strong> Đáp án chuẩn: <span style="color:#16a34a; font-weight:bold;">${currentQuestion.correct}</span>.<br><hr style="border:0; border-top:1px solid #e2e8f0; margin:10px 0;">💡 <strong>Giải thích lý thuyết:</strong> ${currentQuestion.exp}`;
+            explanationBox.style.backgroundColor = "#f0fdf4";
+            explanationBox.style.borderLeftColor = "#16a34a";
+        } else {
+            clickedButton.classList.add("wrong");
+            for (let btn of buttons) {
+                if (btn.innerText === currentQuestion.correct) {
+                    btn.classList.add("correct");
+                }
+            }
+            explanationBox.innerHTML = `❌ <strong>Chưa chính xác rồi!</strong><br>🎯 Đáp án đúng phải là: <span style="color:#16a34a; font-weight:bold;">${currentQuestion.correct}</span>.<br><hr style="border:0; border-top:1px solid #fed7aa; margin:10px 0;">💡 <strong>Giải thích lý thuyết:</strong> ${currentQuestion.exp}`;
+            explanationBox.style.backgroundColor = "#fff7ed";
+            explanationBox.style.borderLeftColor = "#f97316";
+        }
+
+        explanationBox.style.display = "block";
+        nextBtn.style.display = "block";
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < currentQuestions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        progressFill.style.width = "100%";
+        quizBox.style.display = "none";
+        resultBox.style.display = "block";
+        scoreText.innerText = `${score} / ${currentQuestions.length}`;
+        
+        let percent = (score / currentQuestions.length) * 100;
+        if(percent >= 90) {
+            feedbackText.innerText = "🥇 Thật xuất sắc! Bạn đã ghi điểm tuyệt đối lý thuyết.";
+            feedbackText.style.color = "#16a34a";
+        } else if(percent >= 70) {
+            feedbackText.innerText = "🥈 Kết quả rất tốt! Hãy tiếp tục rèn luyện để đạt điểm tối đa.";
+            feedbackText.style.color = "#2563eb";
+        } else {
+            feedbackText.innerText = "⚠️ Hãy cố gắng hơn nhé! Bạn có thể chọn 'Ôn lại lượt này' để làm lại các câu vừa sai.";
+            feedbackText.style.color = "#dc2626";
+        }
+    }
+
+    function restartQuiz(isNewRound) {
+        currentQuestionIndex = 0;
+        score = 0;
+        quizBox.style.display = "block";
+        resultBox.style.display = "none";
+        
+        if (isNewRound) {
+            generateNewQuizData();
+        } else {
+            setupOldQuizData();
+        }
+        
+        loadQuestion();
+    }
+
+    // Khởi chạy ứng dụng
+    generateNewQuizData();
+    loadQuestion();
+</script>
+
+</body>
+</html>
